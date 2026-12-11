@@ -20,6 +20,23 @@ MCP: `POST/GET/DELETE /mcp` (Streamable HTTP; Bearer token required)
 The database schema is initialized automatically on startup. PDF binaries are intentionally not stored in PostgreSQL; store them in durable object storage and keep their object keys/metadata in the database.
 
 
+## Direct Turath full-text search
+
+The `turath_search` MCP tool queries Turath's live `/search` endpoint
+directly. It searches the upstream Turath text corpus and does **not** require
+books to be imported into FiqhBooks or locally indexed first.
+
+Supported optional filters: `author`, `book`, `category`, `page`,
+`precision`, and `sort_field`. Results preserve Turath's text, snippet,
+book/author identifiers, and parsed page metadata. The tool reports the total
+upstream match count separately from the results returned on the current page.
+
+This is distinct from `search_passages`, which searches only text already
+stored in the FiqhBooks local library. Turath's own catalog and full-text
+coverage remain subject to the upstream service's available corpus.
+
+Example: `turath_search(query="المناظرة", category=...)`.
+
 ## Telegram EPUB ingestion
 
 The optional Telegram integration imports EPUB documents posted to a private channel
