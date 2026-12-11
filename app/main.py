@@ -13,6 +13,7 @@ from app.db import open_pool, close_pool, initialize_schema, connection
 from app.search import expand_search_query, build_arabic_fallback_search, normalize_search_result_value
 from app.search_engine import search_library as run_library_search, get_search_coverage as read_search_coverage
 from app.segments import parse_turath_page
+from app.turath import normalize_turath_search_response
 from app.telegram_ingest import attach_telegram_routes, initialize_telegram_schema, ensure_telegram_webhook_registered, process_next_telegram_import
 from app.admin_dashboard import attach_admin_dashboard
 
@@ -168,6 +169,39 @@ def _turath_get(url: str, params: dict | None = None):
 def turath_get_book_info(book_id: int) -> dict:
     """Get Turath book metadata, headings, page map, and volume indexes."""
     return _turath_get(f"{TURATH_API}/book", {"id": book_id, "include": "indexes", "ver": "3"})
+
+@mcp.tool()
+def turath_search(
+    query: str,
+    author: int | None = None,
+    book: int | None = None,
+    category: int | None = None,
+    page: int | None = None,
+    precision: int | None = None,
+    sort_field: str | None = None,
+) -> dict:
+    """Search Turath's live full-text corpus directly; no local import or indexing is required.
+
+    The query is sent to Turath's /search endpoint. Optional filters are applied
+    upstream. Results include Turath's original snippets/text and book metadata.
+    """
+    query = query.strip()
+    if not query:
+        raise ValueError("query must not be empty")
+    if len(query) > 500:
+        raise ValueError("query must be 500 characters or fewer")
+
+    params: dict[str, object] = {"q": query, "ver": 3}
+    for name, value in (("author", author), ("book", book), ("cat_id", category), ("page", page), ("precision", precision)):
+        if value is not None:
+            if name != "precision" and value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+            params[name] = value
+    if sort_field:
+        params["sort"] = sort_field.strip()
+
+    payload = _turath_get(f"{TURATH_API}/search", params)
+    return normalize_turath_search_response(payload, query=query, params=params)
 
 @mcp.tool()
 def turath_get_page(book_id: int, page_number: int) -> dict:
