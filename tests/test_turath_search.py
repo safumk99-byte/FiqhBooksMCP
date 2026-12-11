@@ -1,6 +1,6 @@
 import pytest
 
-from app.turath import normalize_turath_search_response
+from app.turath import normalize_turath_search_response, validate_turath_search_options
 
 
 def test_normalizes_live_turath_search_hits_and_keeps_source_metadata():
@@ -58,4 +58,30 @@ def test_rejects_malformed_result_metadata():
             {"count": 1, "data": [{"meta": "{bad json"}]},
             query="فقه",
             params={"q": "فقه", "ver": 3},
+        )
+
+
+@pytest.mark.parametrize("precision", [0, 1, 2, 3])
+def test_accepts_supported_turath_precision_values(precision):
+    assert validate_turath_search_options(
+        precision=precision, sort_field=None
+    ) is None
+
+
+@pytest.mark.parametrize("precision", [-1, 4, 10])
+def test_rejects_unsupported_turath_precision_values(precision):
+    with pytest.raises(ValueError, match="precision must be between 0 and 3"):
+        validate_turath_search_options(precision=precision, sort_field=None)
+
+
+def test_accepts_only_supported_turath_sort_field():
+    assert validate_turath_search_options(
+        precision=None, sort_field=" page_id "
+    ) == "page_id"
+    assert validate_turath_search_options(
+        precision=None, sort_field=" "
+    ) is None
+    with pytest.raises(ValueError, match="sort_field must be 'page_id'"):
+        validate_turath_search_options(
+            precision=None, sort_field="relevance"
         )
