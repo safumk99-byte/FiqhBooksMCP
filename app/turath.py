@@ -58,3 +58,16 @@ def normalize_turath_search_response(
         "returned_matches": len(normalized),
         "results": normalized,
     }
+
+def validate_turath_search_options(
+    *, precision: int | None, sort_field: str | None
+) -> str | None:
+    """Validate the option values supported by Turath's public search API."""
+    if precision is not None and not 0 <= precision <= 3:
+        raise ValueError("precision must be between 0 and 3")
+
+    normalized_sort = sort_field.strip() if sort_field is not None else None
+    if normalized_sort and normalized_sort != "page_id":
+        raise ValueError("sort_field must be 'page_id'")
+    return normalized_sort or None
+
