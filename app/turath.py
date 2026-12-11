@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 
@@ -28,7 +29,7 @@ def normalize_turath_search_response(
         metadata = hit.get("meta", {})
         if isinstance(metadata, str):
             try:
-                metadata = __import__("json").loads(metadata) if metadata else {}
+                metadata = json.loads(metadata) if metadata else {}
             except (TypeError, ValueError) as exc:
                 raise ValueError(
                     f"Turath search result {position} contains invalid metadata JSON"
