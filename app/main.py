@@ -13,7 +13,7 @@ from app.db import open_pool, close_pool, initialize_schema, connection
 from app.search import expand_search_query, build_arabic_fallback_search, normalize_search_result_value
 from app.search_engine import search_library as run_library_search, get_search_coverage as read_search_coverage
 from app.segments import parse_turath_page
-from app.turath import normalize_turath_search_response
+from app.turath import normalize_turath_search_response, validate_turath_search_options
 from app.telegram_ingest import attach_telegram_routes, initialize_telegram_schema, ensure_telegram_webhook_registered, process_next_telegram_import
 from app.admin_dashboard import attach_admin_dashboard
 
@@ -191,6 +191,9 @@ def turath_search(
     if len(query) > 500:
         raise ValueError("query must be 500 characters or fewer")
 
+    sort_field = validate_turath_search_options(
+        precision=precision, sort_field=sort_field
+    )
     params: dict[str, object] = {"q": query, "ver": 3}
     for name, value in (("author", author), ("book", book), ("cat_id", category), ("page", page), ("precision", precision)):
         if value is not None:
@@ -198,7 +201,7 @@ def turath_search(
                 raise ValueError(f"{name} must be a positive integer")
             params[name] = value
     if sort_field:
-        params["sort"] = sort_field.strip()
+        params["sort"] = sort_field
 
     payload = _turath_get(f"{TURATH_API}/search", params)
     return normalize_turath_search_response(payload, query=query, params=params)
